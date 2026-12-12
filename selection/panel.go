@@ -2,10 +2,10 @@ package selection
 
 import "maps"
 
-// SeatReport pairs one panel or candidate seat with the SelectionReport of
-// the selection that chose it, so the caller can log the competing pool
-// beside the pick. A seat filled by duplication carries no report: the seat
-// it repeats already logged that pool.
+// SeatReport pairs one panel seat with the SelectionReport of the selection
+// that chose it, so the caller can log the competing pool beside the pick. A
+// seat filled by duplication carries no report: the seat it repeats already
+// logged that pool.
 type SeatReport struct {
 	Pick   Pick
 	Report SelectionReport
@@ -26,11 +26,12 @@ func SeatPicks(seats []SeatReport) []Pick {
 	return picks
 }
 
-// SelectReviewPanelReport returns exactly n seats for the review specialists.
-// Distinct models first, each seat preferring an unseated vendor and walking a
-// rung down rather than repeating the seat above it; a duplicate is the last
-// resort, flagged so the synthesizer cannot read it as agreement. Always n
-// seats. Only selector-chosen seats carry a report; duplicates carry none.
+// SelectReviewPanelReport returns n seats for the review specialists, or nil
+// when n <= 0 or nothing is selectable for the role. Distinct models first,
+// each seat preferring an unseated vendor and walking a rung down rather than
+// repeating the seat above it; a duplicate is the last resort, flagged so the
+// synthesizer cannot read it as agreement. Only selector-chosen seats carry a
+// report; duplicates carry none.
 func (s *Selector) SelectReviewPanelReport(in SelectInput, n int) []SeatReport {
 	if n <= 0 {
 		return nil
@@ -41,7 +42,7 @@ func (s *Selector) SelectReviewPanelReport(in SelectInput, n int) []SeatReport {
 		exclude = map[string]bool{}
 	}
 
-	usedVendors := maps.Clone(in.ExcludeVendors) // e.g. a Best-of-N pin's vendor
+	usedVendors := maps.Clone(in.ExcludeVendors) // the caller's vendors count as already seated
 	if usedVendors == nil {
 		usedVendors = map[string]bool{}
 	}
@@ -129,61 +130,4 @@ func (s *Selector) SelectReviewPanelReport(in SelectInput, n int) []SeatReport {
 // call sites.
 func (s *Selector) SelectDiscussionPanelReport(in SelectInput, n int) []SeatReport {
 	return s.SelectReviewPanelReport(in, n)
-}
-
-// SelectCandidateModelsReport picks n coder models for a Best-of-N fan-out with
-// each seat's competing pool, on SelectReviewPanelReport's contract. A non-empty
-// pin occupies slot 1, is never degraded away and carries no report; with a pin
-// an unselectable auto pool fills the rest with flagged repeats of the pin, so a
-// pinned fan-out still gets n candidates. With no pin it returns nil instead.
-func (s *Selector) SelectCandidateModelsReport(in SelectInput, n int, pin string) []SeatReport {
-	if n <= 0 {
-		return nil
-	}
-
-	if pin == "" {
-		return s.SelectReviewPanelReport(in, n)
-	}
-
-	next := in
-	next.Exclude = map[string]bool{pin: true}
-
-	for id := range in.Exclude {
-		next.Exclude[id] = true
-	}
-
-	// The pin occupies a seat, so its vendor counts as seated for the
-	// auto-picked slots (fresh map; the caller's is never mutated).
-	if v := s.vendorOf(pin); v != "" {
-		next.ExcludeVendors = map[string]bool{v: true}
-		for u := range in.ExcludeVendors {
-			next.ExcludeVendors[u] = true
-		}
-	}
-
-	// The pin is operator intent and is never degraded away - but its MetTier
-	// and Prior are measured like every other seat's. Asserting MetTier ==
-	// in.Tier would make the field mean "measured" for auto picks and
-	// "asserted" for pins, and any aggregate over it would then be silently
-	// wrong for every pinned run. Source SourcePinned is what carries the
-	// authority; AtBar carries the measurement.
-	pinPick := s.pickFor(pin, in, SourcePinned)
-
-	out := make([]SeatReport, 0, n)
-	out = append(out, SeatReport{Pick: pinPick})
-
-	rest := s.SelectReviewPanelReport(next, n-1)
-	if rest == nil && n > 1 {
-		// Nothing else is selectable: fill the remaining seats with the pin,
-		// flagged, so the fan-out still gets n candidates.
-		for range n - 1 {
-			dup := pinPick
-			dup.Duplicate = true
-			out = append(out, SeatReport{Pick: dup})
-		}
-
-		return out
-	}
-
-	return append(out, rest...)
 }
