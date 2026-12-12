@@ -19,14 +19,14 @@ type TriggerPayload struct {
 	BaseBranchFrom   string `json:"base_branch_from,omitempty"`
 	WorkerImage      string `json:"worker_image,omitempty"`
 	Interactive      bool   `json:"interactive,omitempty"`
-	// Model is CM's default model for the run; per-card pins are resolved
-	// agent-side. A Claude Code model ID (claude-opus-5-5, ...) when
-	// LLMEndpoint.Type is "claude_code".
+	// Model is the run's channel default; per-card pins and rows are resolved
+	// agent-side. When LLMEndpoint.Type is "claude_code" it is a Claude Code
+	// alias (opus, sonnet, haiku, fable) or model ID (claude-opus-5-5, ...).
 	Model string `json:"model,omitempty"`
 	// MaxCapability asks the agent backend to ignore cost when auto-selecting
 	// models: the most capable candidate in the card's tier wins, and operator
 	// favorites are bypassed. Per-card, human-set. False/absent = the normal
-	// best-value selection.
+	// best-value selection. Retired in v0.50.0.
 	MaxCapability bool `json:"max_capability,omitempty"`
 	// Mob configures mob session discussions for this run. Nil = solo run.
 	Mob *MobSpec `json:"mob,omitempty"`
@@ -34,8 +34,8 @@ type TriggerPayload struct {
 	// skills over the project default. Nil = no filter - the worker gets the
 	// full mounted skill set; non-nil (even empty) = engage exactly these.
 	TaskSkills *[]string `json:"task_skills,omitempty"`
-	// Selection carries auto-selection inputs for the agent backend
-	// (candidates, favorites, blacklist).
+	// Selection carries the model-selection inputs for the agent backend:
+	// rows, the model list and the blacklist.
 	Selection *SelectionContext `json:"selection,omitempty"`
 	// Verify is the resolved card-over-project verify config for this run.
 	// Nil = nothing declared; the agent falls back to its own detection.

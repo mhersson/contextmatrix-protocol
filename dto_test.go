@@ -1515,6 +1515,21 @@ func TestRunKindPayloadWireShape(t *testing.T) {
 		{"CheckInput zero", CheckInput{}, `{}`},
 		{"InvestigateInput zero", InvestigateInput{}, `{"run_id":"","card":""}`},
 		{
+			"InvestigateInput stronger coder",
+			InvestigateInput{RunID: "r", StopCause: StopCauseReviewParked, Card: "c", StrongerCoder: new(true)},
+			`{"run_id":"r","stop_cause":"review_parked","card":"c","stronger_coder":true}`,
+		},
+		{
+			"InvestigateInput same coder",
+			InvestigateInput{RunID: "r", StopCause: StopCauseReviewParked, Card: "c", StrongerCoder: new(false)},
+			`{"run_id":"r","stop_cause":"review_parked","card":"c","stronger_coder":false}`,
+		},
+		{
+			"InvestigateInput stronger coder unset",
+			InvestigateInput{RunID: "r", StopCause: StopCauseMaxTurns, Card: "c"},
+			`{"run_id":"r","stop_cause":"max_turns","card":"c"}`,
+		},
+		{
 			"analyse",
 			RunKindPayload{
 				Kind: RunKindAnalyse, CardID: "CM-001", Project: "alpha", RepoURL: "https://example.com/r.git",

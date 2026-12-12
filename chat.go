@@ -14,9 +14,10 @@ type ChatStartPayload struct {
 	// empty when CM's MCP listener has no auth (loopback dev mode); the
 	// container then merges an MCP entry with no Authorization header.
 	MCPAPIKey string `json:"mcp_api_key,omitempty"`
-	// Model is the model slug the chat worker should run. CM supplies it on
-	// every chat-start (the chat backend has no server-side default). A Claude
-	// Code model ID (claude-opus-5-5, ...) when LLMEndpoint.Type is "claude_code".
+	// Model is the model the chat worker should run: a model slug, or when
+	// LLMEndpoint.Type is "claude_code" a Claude Code alias (opus, sonnet,
+	// haiku, fable) or model ID (claude-opus-5-5, ...). CM supplies it on every
+	// chat-start (the chat backend has no server-side default).
 	Model string `json:"model,omitempty"`
 	// Resume, when non-nil, is the rehydration payload describing the prior
 	// transcript. The backend writes it to /run/cm-chat/resume.jsonl inside
