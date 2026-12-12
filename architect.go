@@ -20,8 +20,14 @@ type ArchitectStart struct {
 	Unattended bool    `json:"unattended,omitempty"`
 	CostCapUSD float64 `json:"cost_cap_usd,omitempty"`
 	// Price is the per-token price CM resolved for Model, with the cache
-	// rates already resolved. Nil when CM has no price for the model; the
-	// architect then cannot bind a cost cap and must refuse a capped run.
+	// rates already resolved; nil when CM has no price for the model, and all
+	// zero for a free model, which is a real price of $0. No run is refused
+	// for lack of a price. When LLMEndpoint.Type is "claude_code" nil is
+	// normal and the architect ignores Price: Claude Code binds the cap
+	// per `claude` process on its own API-equivalent figure, which the
+	// architect also ledgers. On an endpoint without a price the blueprint cap
+	// cannot bind in flight: the run goes ahead under the per-run cap and is
+	// reported unpriced (BlueprintCost.Priced).
 	Price *ModelPrice `json:"price,omitempty"`
 	// ContextWindow is the model's context length in tokens from CM's model
 	// catalog; 0 when CM does not know it, and the architect then falls back

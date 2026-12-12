@@ -159,7 +159,9 @@ type BlueprintCost struct {
 	CapUSD float64 `json:"cap_usd"`
 	// RunCapUSD is the per-run cap; 0 means no per-run cap.
 	RunCapUSD float64 `json:"run_cap_usd"`
-	// Priced is false when any run was unpriced.
+	// Priced is false when any run could not bind the blueprint cap, whether
+	// or not one was set: an endpoint run whose model has no price. Claude Code
+	// runs count as priced: Claude Code binds the cap on its own figure.
 	Priced bool `json:"priced"`
 }
 

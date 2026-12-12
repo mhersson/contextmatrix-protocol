@@ -22,10 +22,12 @@ index; read it before editing a specific DTO.
   function (today only `ValidArchitectMode`). Membership only: no
   normalisation, defaults or policy.
 - **The two package exceptions are `selection/` and `changelog/`.** `selection/`
-  is the reference interpretation of the selection DTOs: pure functions from
-  candidates plus a per-role ladder to picks, so CM's preview and the agent's
-  real selection are the same code, and the mapping from a pinned model slug
-  to a Claude Code model ID that both sides apply to card pins.
+  is the reference interpretation of the selector inputs retired in v0.50.0:
+  pure functions from candidates plus a per-role ladder to picks, so CM's
+  preview and the agent's real selection are the same code. It also holds the
+  Claude Code model check and alias list that CM's validation, the agent and
+  the architect apply and CM's picker mirrors, so the server rejects what the
+  picker rejects.
   `changelog/`
   is the reference reading of a build's merge history: the `git log`
   arguments every component's build runs and a pure parse of their output
@@ -39,7 +41,7 @@ index; read it before editing a specific DTO.
   zero value means something to the consumer: it carries no `omitempty`, and
   consumers read a missing or null list as empty. Examples are the blueprint
   view's lists (`pipeline`, `artifacts`, `slices`, a review's `findings`), its
-  cost fields (`cap_usd` 0 = no cap, `priced` false = unpriced), a step's
+  cost fields (`cap_usd` 0 = no cap, `priced` false = a run could not bind the cap), a step's
   `cost_usd`, and `BuildInfo.Changes`. `TestBlueprintZeroValuesStayOnTheWire`
   holds the blueprint shape. Renaming a field or changing a JSON tag breaks
   every consumer; removal follows the retirement rule below.

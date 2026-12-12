@@ -34,7 +34,8 @@ type RunKindPayload struct {
 	// run is short.
 	GitToken string `json:"git_token"`
 
-	// Model kinds only; MaxCostUSD must be > 0 for them.
+	// Model kinds only; MaxCostUSD must be > 0 for them. A model kind runs the
+	// orchestrator row from Selection.Rows, else Model, the channel default.
 	MaxCostUSD  float64           `json:"max_cost_usd,omitempty"`
 	Model       string            `json:"model,omitempty"`
 	Selection   *SelectionContext `json:"selection,omitempty"`
@@ -78,6 +79,15 @@ type InvestigateInput struct {
 	// Siblings are the not-yet-started cards of the same playbook run in the
 	// same project, each as its card file; empty outside a playbook run.
 	Siblings []string `json:"siblings,omitempty"`
+	// StrongerCoder says whether a rerun of the card may run a stronger coder.
+	// CM sets it on every investigate dispatch: true exactly when StopCause is
+	// StopCauseVerifyParked or StopCauseReviewParked, the card's coder row on
+	// the run's channel has more than one entry, and the card has no
+	// model_coder pin; false otherwise. CM cannot see how far down its row the
+	// card's coder already is, so true means a stronger coder may be
+	// available, not that one is. Nil reads as false: CM knows of no stronger
+	// coder for a rerun.
+	StrongerCoder *bool `json:"stronger_coder,omitempty"`
 }
 
 // AnalyseInput drives the analyse kind on one finished card run.
@@ -124,6 +134,10 @@ type RunKindResult struct {
 
 // RunUsage is one model's usage over a run kind. A run kind has no MCP key, so
 // this replaces report_usage. On the wire: "model" plus LogTokenUsage's fields.
+// On a Claude Code row CostUSD is the vendor's API-equivalent figure for the
+// run kind's `claude` process, with CostBasis "subscription", and 0 when the
+// process reported none; on an endpoint row it is the gateway's reported cost
+// summed over the calls, which may be 0 when the gateway reported none.
 type RunUsage struct {
 	Model string `json:"model"`
 	LogTokenUsage
@@ -171,7 +185,7 @@ type InvestigateResult struct {
 
 const (
 	DiagnosisCard        = "card"        // the card is the problem; Fix holds the change
-	DiagnosisModel       = "model"       // the card is fine; rerun unchanged so the agent's escalation applies
+	DiagnosisModel       = "model"       // the card is fine; rerun unchanged (InvestigateInput.StrongerCoder says whether a stronger coder may run)
 	DiagnosisEnvironment = "environment" // outside the card and the ecosystem: credentials, network, the worker image
 	DiagnosisEcosystem   = "ecosystem"   // a bug in ContextMatrix or the agent
 )

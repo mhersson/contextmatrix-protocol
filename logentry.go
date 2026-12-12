@@ -224,25 +224,39 @@ type LogMarker struct {
 	Note string `json:"note,omitempty"`
 }
 
-// LogTokenUsage carries one model call's token accounting and gateway cost on
-// "usage"-type frames, which are per model call, NOT cumulative session totals.
-// InputTokens + CacheReadTokens + CacheCreateTokens approximates the prompt
-// size the model actually processed; consumers typically display that sum as
-// "context used".
+// LogTokenUsage is the token accounting and cost on a "usage" frame, never a
+// cumulative session total: a frame covers one model call, or, on a
+// subscription closing frame (see CostUSD), one model's cost over a `claude`
+// process or chat turn. On a per-call frame InputTokens + CacheReadTokens +
+// CacheCreateTokens approximates the prompt size the model actually
+// processed; consumers typically display that sum as "context used". A
+// closing frame's counts are what no per-call frame carried, usually all
+// zero. A frame whose four counts are all zero is not a context reading, and
+// such a consumer skips it.
 type LogTokenUsage struct {
 	InputTokens       int64 `json:"input_tokens"`
 	OutputTokens      int64 `json:"output_tokens"`
 	CacheReadTokens   int64 `json:"cache_read_tokens"`
 	CacheCreateTokens int64 `json:"cache_creation_tokens"`
-	// CostUSD is the USD cost the gateway reported for this call, never
-	// negative; 0, and absent from the wire, when the gateway reported none.
+	// CostUSD is never negative. On a metered frame it is the USD cost the
+	// gateway reported for this call; 0, and absent from the wire, when the
+	// gateway reported none. A subscription per-call frame never carries it.
+	// At each result line of the vendor CLI (once per `claude` process for a
+	// one-shot run, once per turn for a chat session) the producer emits at
+	// most one closing frame per model, carrying that model's share of the
+	// API-equivalent cost and its counts not streamed per call (usually all
+	// zero). The CostUSD of a process's or turn's closing frames sums to the
+	// vendor's total for it.
 	CostUSD float64 `json:"cost_usd,omitempty"`
 	// CostBasis is "subscription" (CostBasisSubscription) when a subscription
-	// served the call; absent for metered usage. A subscription frame never
-	// carries CostUSD: the consumer prices it as an API-equivalent estimate.
+	// served the usage; absent for metered usage. A subscription CostUSD is
+	// the vendor's API-equivalent figure, not money billed: a consumer that
+	// books cost from frames books it as is and adds no price estimate to any
+	// subscription frame, which would count it twice. A card run's cost reaches
+	// CM on report_usage, so CM does not book it from the card's frames.
 	CostBasis string `json:"cost_basis,omitempty"`
-	// Subscription is the last-seen state of each subscription window at this
-	// call, sorted by Window. Only on subscription frames; absent when the CLI
-	// has reported none yet.
+	// Subscription is the last-seen state of each subscription window as of
+	// this frame, sorted by Window. Only on subscription frames; absent when
+	// the CLI has reported none yet.
 	Subscription []SubscriptionUsage `json:"subscription,omitempty"`
 }
