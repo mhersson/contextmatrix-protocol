@@ -2,9 +2,9 @@
 
 The CM↔backend wire contract: webhook DTOs, HMAC signing/verification, stable
 error codes. Imported as a Go module by **contextmatrix**,
-**contextmatrix-agent**, **contextmatrix-chat**, **contextmatrix-architect**, and
-**contextmatrix-backendkit** - a change here ripples to all five, so treat every
-edit as a public API change.
+**contextmatrix-agent**, **contextmatrix-chat**, **contextmatrix-architect**,
+**contextmatrix-backendkit** and **contextmatrix-vendorkit** - a change here
+ripples to all six, so treat every edit as a public API change.
 
 The root `package protocol` holds the DTOs, with the `selection/` and
 `changelog/` subpackages beside it. `README.md` is the file-by-file contract
@@ -45,8 +45,8 @@ index; read it before editing a specific DTO.
   every consumer; removal follows the retirement rule below.
 - **Versioning:** additive change = minor bump. A field may be retired only
   after every importer (contextmatrix, contextmatrix-agent, contextmatrix-chat,
-  contextmatrix-architect, contextmatrix-backendkit) has dropped it; the
-  retiring commit is marked `!` and ships as a minor bump.
+  contextmatrix-architect, contextmatrix-backendkit, contextmatrix-vendorkit)
+  has dropped it; the retiring commit is marked `!` and ships as a minor bump.
 - **Secrets stay out of logs.** `LLMEndpoint.APIKey`, `LLMEndpoint.OAuthToken`,
   `GitToken`, `MCPAPIKey`, `GitCredentialsToken`, `GuestSpec.Token`,
   `TaskSkillsSource.Token`, and `ResearchStart.APIKey` are secrets. Never log
@@ -76,7 +76,7 @@ index; read it before editing a specific DTO.
   `DefaultMaxFutureSkew` (30 s) in the future.
 - **Replay defense** is a caller-supplied `ReplayCache` hook; `Verify` rejects a
   duplicate `(timestamp, signature)` pair when a cache is passed.
-- **`BestOfN` and `Selection` are agent-backend inputs.**
+- **`Selection` is an agent-backend input.**
 - **`omitempty` is the back-compat proof:** an absent field marshals to nothing,
   so a pre-multi-user consumer sees byte-identical JSON. The pin tests assert this.
 
@@ -125,7 +125,7 @@ fix the code, not the test.
   long paragraphs.
 
 ```
-feat(selection): add best_of_n trigger field and outcome stats
+feat(selection): map pinned model slugs to Claude Code model IDs
 refactor(protocol)!: remove knowledge-base refresh DTOs
 docs(current-state): document what exists now, not how we got here
 ```
