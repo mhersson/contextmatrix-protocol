@@ -23,9 +23,6 @@ type TriggerPayload struct {
 	// agent-side. A Claude Code model ID (claude-opus-5-5, ...) when
 	// LLMEndpoint.Type is "claude_code".
 	Model string `json:"model,omitempty"`
-	// BestOfN, when >= 2, asks the agent backend to race N candidate
-	// implementations and judge the winner. 0/absent = normal run.
-	BestOfN int `json:"best_of_n,omitempty"`
 	// MaxCapability asks the agent backend to ignore cost when auto-selecting
 	// models: the most capable candidate in the card's tier wins, and operator
 	// favorites are bypassed. Per-card, human-set. False/absent = the normal

@@ -53,8 +53,9 @@ type Pick struct {
 	Role          Role
 	RequestedTier Tier
 	// MetTier is the strictest configured tier at or below RequestedTier
-	// whose bar this model's prior clears; "" when it has no prior. It is
-	// MEASURED for every Source - a pin that clears nothing reports "".
+	// whose bar this model's prior clears; "" when it has no prior or clears
+	// no configured bar. The selector measures it for every pick it returns,
+	// whatever the Source.
 	MetTier      Tier
 	RequestedBar float64
 	Prior        float64
@@ -100,7 +101,8 @@ type SelectInput struct {
 	EstTokens int             // window-fit estimate; 0 skips the window check
 	Exclude   map[string]bool // diversity: models to avoid if alternatives exist
 	// ExcludeVendors is a hard filter in candidates(); the panel walk applies
-	// it softly (vendor-filtered attempt first, retry without on an empty pool).
+	// it softly, keeping a vendor-filtered pick only when it meets the same
+	// tier as the vendor-blind one.
 	ExcludeVendors map[string]bool
 }
 
@@ -456,9 +458,10 @@ func (s *Selector) descent(role Role, requested Tier) []Tier {
 }
 
 // metTierFor is the strictest configured tier at or below requested whose
-// bar prior clears; "" when none does or the model has no prior. Every Pick
-// gets its MetTier from here, so a pin and a walked-down auto pick are
-// reported on the same scale and an aggregate over MetTier is meaningful.
+// bar prior clears; "" when none does or the model has no prior. Every pick
+// the selector returns gets its MetTier from here, so a favorite, the capable
+// default and a walked-down auto pick share one scale and an aggregate over
+// MetTier is meaningful.
 func (s *Selector) metTierFor(role Role, prior float64, hasPrior bool, requested Tier) Tier {
 	if !hasPrior {
 		return ""

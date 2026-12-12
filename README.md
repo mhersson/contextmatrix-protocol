@@ -1,9 +1,9 @@
 # contextmatrix-protocol
 
 The CM↔backend wire contract: webhook DTOs, HMAC signing/verification,
-stable error codes. Imported by contextmatrix,
-contextmatrix-agent, contextmatrix-chat, contextmatrix-architect, and
-contextmatrix-backendkit.
+stable error codes. Imported by contextmatrix, contextmatrix-agent,
+contextmatrix-chat, contextmatrix-architect, contextmatrix-backendkit and
+contextmatrix-vendorkit.
 
 - **Stdlib only.** No dependencies, ever.
 - **Two packages with logic.** `selection/` is the deterministic reading of
@@ -22,8 +22,8 @@ contextmatrix-backendkit.
   decoders tolerate unknown fields.
 - **Versioning:** additive change = minor bump. A field may be retired only
   after every importer (contextmatrix, contextmatrix-agent, contextmatrix-chat,
-  contextmatrix-architect, contextmatrix-backendkit) has dropped it; the
-  retiring commit is marked `!` and ships as a minor bump.
+  contextmatrix-architect, contextmatrix-backendkit, contextmatrix-vendorkit)
+  has dropped it; the retiring commit is marked `!` and ships as a minor bump.
 
 ## Where the contract lives
 

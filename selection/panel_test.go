@@ -18,10 +18,6 @@ func (s *Selector) reviewPanel(in SelectInput, n int) []Pick {
 	return SeatPicks(s.SelectReviewPanelReport(in, n))
 }
 
-func (s *Selector) candidateModels(in SelectInput, n int, pin string) []Pick {
-	return SeatPicks(s.SelectCandidateModelsReport(in, n, pin))
-}
-
 func TestSelectReviewPanel(t *testing.T) {
 	// Four qualifying reviewers; one will be the coder's pick (excluded).
 	// Blended $/Mtok: alpha 2.1, beta 2.7, gamma 3.0, delta 18. Bars come from
@@ -84,12 +80,11 @@ func TestSelectReviewPanelDryFromStart(t *testing.T) {
 	}
 }
 
-func TestSelectCandidateModelsNoPinWrapsAround(t *testing.T) {
+func TestSelectReviewPanelWrapIsAFlaggedCopy(t *testing.T) {
 	// Three equally-priced, equally-qualified models: the exclude set built up
 	// across rounds forces distinct picks in catalog order while the pool
 	// lasts (m1, m2, m3), then the pool runs dry and the 4th slot reuses the
-	// last real pick (candidateModels wrap semantics) rather than shrinking
-	// n or escalating price.
+	// last real pick rather than shrinking n or escalating price.
 	s := sel("capable-default",
 		m("m1", 1.0, 2.0, 200000, 0.80, 0),
 		m("m2", 1.0, 2.0, 200000, 0.80, 0),
@@ -97,7 +92,7 @@ func TestSelectCandidateModelsNoPinWrapsAround(t *testing.T) {
 	)
 	in := SelectInput{Role: RoleCoder, Tier: TierSimple, EstTokens: 50000}
 
-	specs := s.candidateModels(in, 4, "")
+	specs := s.reviewPanel(in, 4)
 	eq(t, 4, len(specs))
 	eq(t, "m1", specs[0].Model)
 	eq(t, "m2", specs[1].Model)
@@ -113,76 +108,15 @@ func TestSelectCandidateModelsNoPinWrapsAround(t *testing.T) {
 	eq(t, want, specs[3], "a repeated seat is the seat it wrapped, flagged")
 }
 
-func TestSelectCandidateModelsSingleModelPoolRepeatsThroughout(t *testing.T) {
-	s := sel("capable-default", m("m1", 1.0, 2.0, 200000, 0.80, 0))
-	in := SelectInput{Role: RoleCoder, Tier: TierSimple, EstTokens: 50000}
-
-	specs := s.candidateModels(in, 3, "")
-	eq(t, 3, len(specs))
-
-	for i, spec := range specs {
-		eq(t, "m1", spec.Model, fmt.Sprintf("slot %d", i))
-		eq(t, 200000, spec.ContextWindow, fmt.Sprintf("slot %d", i))
-	}
-}
-
-func TestSelectCandidateModelsPinOccupiesSlotOneExcludedFromRest(t *testing.T) {
-	// pinned/x sits first in catalog order with the same price/quality profile
-	// as m1..m3: if the pin were not excluded from the auto-pick rounds, tie
-	// break would select it again for slot 2. Catching that requires pinned/x
-	// to be genuinely attractive, not just present.
-	s := sel("capable-default",
-		m("pinned/x", 1.0, 2.0, 99000, 0.80, 0),
-		m("m1", 1.0, 2.0, 200000, 0.80, 0),
-		m("m2", 1.0, 2.0, 200000, 0.80, 0),
-		m("m3", 1.0, 2.0, 200000, 0.80, 0),
-	)
-	in := SelectInput{Role: RoleCoder, Tier: TierSimple, EstTokens: 50000}
-
-	specs := s.candidateModels(in, 3, "pinned/x")
-	eq(t, 3, len(specs))
-	eq(t, "pinned/x", specs[0].Model)
-	eq(t, 99000, specs[0].ContextWindow, "pin must carry its own catalog context window")
-	eq(t, "m1", specs[1].Model)
-	eq(t, "m2", specs[2].Model)
-}
-
-func TestSelectCandidateModelsPinMergesExcludeWithoutMutatingCaller(t *testing.T) {
-	s := sel("capable-default",
-		m("pinned/x", 1.0, 2.0, 200000, 0.80, 0),
-		m("m1", 1.0, 2.0, 200000, 0.80, 0),
-		m("m2", 1.0, 2.0, 200000, 0.80, 0),
-		m("m3", 1.0, 2.0, 200000, 0.80, 0),
-		m("already-excluded", 1.0, 2.0, 200000, 0.80, 0),
-	)
-
-	origExclude := map[string]bool{"already-excluded": true}
-	in := SelectInput{Role: RoleCoder, Tier: TierSimple, EstTokens: 50000, Exclude: origExclude}
-
-	specs := s.candidateModels(in, 3, "pinned/x")
-	eq(t, 3, len(specs))
-	eq(t, "pinned/x", specs[0].Model)
-	eq(t, "m1", specs[1].Model)
-	eq(t, "m2", specs[2].Model)
-
-	for _, spec := range specs {
-		neq(t, "already-excluded", spec.Model, "pre-existing Exclude entries must carry through to the auto picks")
-	}
-
-	truthy(t, maps.Equal(map[string]bool{"already-excluded": true}, origExclude),
-		"candidateModels must not mutate the caller's Exclude map")
-}
-
-func TestSelectCandidateModelsZeroOrNegativeNReturnsNil(t *testing.T) {
+func TestSelectReviewPanelZeroOrNegativeNReturnsNil(t *testing.T) {
 	s := sel("capable-default",
 		m("big/window", 0.5, 1.5, 131072, 0, 0),
 		m("small/window", 0.1, 0.1, 8192, 0, 0),
 	)
 	in := SelectInput{Role: RoleCoder, Tier: TierSimple}
 
-	truthy(t, s.candidateModels(in, 0, "") == nil, "n = 0")
-	truthy(t, s.candidateModels(in, -1, "") == nil, "n = -1")
-	truthy(t, s.candidateModels(in, 0, "pinned/x") == nil, "n = 0 with a pin")
+	truthy(t, s.reviewPanel(in, 0) == nil, "n = 0")
+	truthy(t, s.reviewPanel(in, -1) == nil, "n = -1")
 }
 
 // TestSelectDiscussionPanel pins the mob session seat-selection seam: it must give
@@ -343,29 +277,25 @@ func TestSelectReviewPanelFavoriteBypassesVendorFilter(t *testing.T) {
 	eq(t, "v2-b", panel[2].Model)
 }
 
-// TestSelectCandidateModelsPinSeedsVendor pins that a Best-of-N pin counts as
-// a seated vendor: the auto-filled slots steer toward other vendors first.
-func TestSelectCandidateModelsPinSeedsVendor(t *testing.T) {
+// TestSelectReviewPanelSeatsTheCallersVendors pins that the caller's
+// ExcludeVendors count as seated vendors: the first seat already steers toward
+// another vendor, and the caller's map is never mutated.
+func TestSelectReviewPanelSeatsTheCallersVendors(t *testing.T) {
 	s := sel("capable-default",
-		withCreator(m("gpt-pin", 1.0, 2.0, 200000, 0.90, 0), "openai"),
 		withCreator(m("gpt-d", 1.0, 2.0, 200000, 0.95, 0), "openai"),
 		withCreator(m("claude-y", 1.0, 2.0, 200000, 0.85, 0), "anthropic"),
 	)
 
-	in := SelectInput{Role: RoleCoder, Tier: TierComplex, EstTokens: 50000}
-	specs := s.candidateModels(in, 3, "gpt-pin")
-	eq(t, 3, len(specs))
-	eq(t, "gpt-pin", specs[0].Model)
-	// Slot 2 prefers the unseated vendor over the higher-prior gpt-d.
-	eq(t, "claude-y", specs[1].Model)
-	eq(t, "gpt-d", specs[2].Model)
-
-	// A pin with no resolvable vendor (absent from the catalog, bare slug)
-	// seeds nothing and must not panic.
-	specs = s.candidateModels(in, 2, "mystery")
+	seated := map[string]bool{"openai": true}
+	in := SelectInput{Role: RoleCoder, Tier: TierComplex, EstTokens: 50000, ExcludeVendors: seated}
+	specs := s.reviewPanel(in, 2)
 	eq(t, 2, len(specs))
-	eq(t, "mystery", specs[0].Model)
-	eq(t, "gpt-d", specs[1].Model, "no vendor seed: slot 2 stays the vendor-blind pick")
+	// Seat 1 prefers the unseated vendor over the higher-prior gpt-d.
+	eq(t, "claude-y", specs[0].Model)
+	eq(t, "gpt-d", specs[1].Model)
+
+	truthy(t, maps.Equal(map[string]bool{"openai": true}, seated),
+		"the panel must not mutate the caller's ExcludeVendors map")
 }
 
 // TestSelectReviewPanelVendorEdgeCases pins the soft-preference semantics:
@@ -574,25 +504,6 @@ func TestSelectReviewPanelReturnsNothingWhenNoModelIsSelectable(t *testing.T) {
 	s := sel("", m("sub/floor", 0.1, 0.2, 200000, 0, 0.40))
 
 	truthy(t, s.reviewPanel(SelectInput{Role: RoleReviewer, Tier: TierSimple}, 3) == nil)
-}
-
-// TestSelectCandidateModelsPinReportsMeasuredNotAsserted pins that the pin seat
-// does not fabricate a met tier: authority is Source, measurement is MetTier.
-func TestSelectCandidateModelsPinReportsMeasuredNotAsserted(t *testing.T) {
-	s := ladderSelector(nil)
-
-	picks := s.candidateModels(SelectInput{Role: RoleCoder, Tier: TierCritical}, 2, "sub/floor")
-	eq(t, 2, len(picks))
-
-	eq(t, "sub/floor", picks[0].Model)
-	eq(t, SourcePinned, picks[0].Source, "a pin is authoritative")
-	eq(t, Tier(""), picks[0].MetTier, "a 0.40 prior clears no configured bar - say so")
-	falsy(t, picks[0].AtBar())
-	near(t, 0.40, picks[0].Prior, 1e-9)
-	truthy(t, picks[0].HasPrior)
-
-	eq(t, "top/one", picks[1].Model, "the auto seat beside a pin is unaffected")
-	truthy(t, picks[1].AtBar())
 }
 
 func TestMaxCapabilityReviewPanelSpansVendors(t *testing.T) {
