@@ -124,6 +124,10 @@ type RunKindResult struct {
 
 // RunUsage is one model's usage over a run kind. A run kind has no MCP key, so
 // this replaces report_usage. On the wire: "model" plus LogTokenUsage's fields.
+// On a Claude Code row CostUSD is the vendor's API-equivalent figure for the
+// run kind's `claude` process, with CostBasis "subscription", and 0 when the
+// process reported none; on an endpoint row it is the gateway's reported cost
+// summed over the calls, which may be 0 when the gateway reported none.
 type RunUsage struct {
 	Model string `json:"model"`
 	LogTokenUsage

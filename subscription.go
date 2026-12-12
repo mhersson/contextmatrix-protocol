@@ -3,9 +3,12 @@ package protocol
 import "time"
 
 // CostBasisSubscription marks token usage served by a flat-rate subscription:
-// the counts are real, no per-call money was billed, and consumers price it at
-// list price as an API-equivalent estimate. Absent means metered usage
-// (gateway-billed, or priced from the rate table when the gateway sent no cost).
+// the counts are real and no money is billed for them. Consumers never price
+// it from a rate table: a cost sent with it is the vendor's API-equivalent
+// figure, booked as is, and usage sent without one adds no cost. Absent means
+// metered usage: gateway-billed, or, when the gateway sent no cost, priced by
+// the consumer where it has a price for the model and unpriced where it has
+// none.
 const CostBasisSubscription = "subscription"
 
 // SubscriptionUsage is one subscription limit window as last reported by the

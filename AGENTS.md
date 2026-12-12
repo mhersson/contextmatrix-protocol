@@ -39,7 +39,7 @@ index; read it before editing a specific DTO.
   zero value means something to the consumer: it carries no `omitempty`, and
   consumers read a missing or null list as empty. Examples are the blueprint
   view's lists (`pipeline`, `artifacts`, `slices`, a review's `findings`), its
-  cost fields (`cap_usd` 0 = no cap, `priced` false = unpriced), a step's
+  cost fields (`cap_usd` 0 = no cap, `priced` false = a run could not bind the cap), a step's
   `cost_usd`, and `BuildInfo.Changes`. `TestBlueprintZeroValuesStayOnTheWire`
   holds the blueprint shape. Renaming a field or changing a JSON tag breaks
   every consumer; removal follows the retirement rule below.
