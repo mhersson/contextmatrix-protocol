@@ -76,7 +76,9 @@ index; read it before editing a specific DTO.
   `DefaultMaxFutureSkew` (30 s) in the future.
 - **Replay defense** is a caller-supplied `ReplayCache` hook; `Verify` rejects a
   duplicate `(timestamp, signature)` pair when a cache is passed.
-- **`Selection` is an agent-backend input.**
+- **`Selection` is an agent-backend input** carrying the run channel's
+  per-role model rows, the model list and the blacklist; the agent walks the
+  rows itself.
 - **`omitempty` is the back-compat proof:** an absent field marshals to nothing,
   so a pre-multi-user consumer sees byte-identical JSON. The pin tests assert this.
 

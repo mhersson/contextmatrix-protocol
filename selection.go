@@ -2,9 +2,8 @@ package protocol
 
 // SelectionContext carries the model-selection inputs CM resolves at trigger
 // time and ships to the agent backend: the rows, the model list and the
-// blacklist, plus the selector fields until they retire in v0.50.0. Every
-// field is optional: it is absent for any caller that does not populate it.
-// The agent does no model-list fetching of its own.
+// blacklist. Every field is optional: it is absent for any caller that does
+// not populate it. The agent does no model-list fetching of its own.
 type SelectionContext struct {
 	// Rows are the per-role model rows for the run's channel only. Per role CM
 	// sends the project's row on that channel when the project has one, else
@@ -30,32 +29,11 @@ type SelectionContext struct {
 	// selection.ClaudeCodeModelID's output, with no prices. Two fields are
 	// named models: this one holds objects, a row's holds ordered strings.
 	Models []ModelInfo `json:"models,omitempty"`
-	// Candidates is the auto-selectable model set: the trusted-creator,
-	// floor-clearing models with live prices, context windows, and per-role
-	// quality priors. Retired in v0.50.0; Rows and Models replace it.
-	Candidates []CandidateModel `json:"candidates,omitempty"`
-	// Favorites are operator preferences considered before cost-optimal
-	// auto-selection (still subject to tier bar, blacklist, and window fit).
-	// Retired in v0.50.0; Rows and Models replace it.
-	Favorites []FavoriteRule `json:"favorites,omitempty"`
 	// Blacklist is the instance blacklist of model slugs (reported
 	// harness-incompatible, or added by hand), sent on the endpoint channel
 	// only. The agent skips a blacklisted row entry or default model; a card
 	// pin beats it.
 	Blacklist []string `json:"blacklist,omitempty"`
-	// TierBars is the operator's quality ladder per role: role name ("coder",
-	// "reviewer") to tier name ("simple", "moderate", "complex", "critical")
-	// to normalised-prior bar. A missing role or an empty map means the
-	// built-in ladder; a partial tier map merges over the built-in bars.
-	// Absent for CMs older than this field, which is the same as sending
-	// nothing. Retired in v0.50.0; Rows and Models replace it.
-	TierBars map[string]map[string]float64 `json:"tier_bars,omitempty"`
-	// PriceHeadroom is the operator's best-value band multiplier: a
-	// candidate is in band when its blended price is at most the cheapest
-	// eligible candidate's times this. Absent for CMs older than this field,
-	// which is the same as sending nothing. Retired in v0.50.0; Rows and
-	// Models replace it.
-	PriceHeadroom float64 `json:"price_headroom,omitempty"`
 }
 
 // ModelRows holds the orchestrator, coder and reviewer rows.
@@ -88,39 +66,4 @@ type ModelInfo struct {
 	ContextWindow         int     `json:"context_window,omitempty"`
 	PromptPricePerTok     float64 `json:"prompt_price_per_tok,omitempty"`
 	CompletionPricePerTok float64 `json:"completion_price_per_tok,omitempty"`
-}
-
-// CandidateModel is one auto-selectable model with everything the agent's
-// selector needs. Prices are per-token (USD); priors are normalized
-// Artificial Analysis indices in [0,1] (coder = coding index / max,
-// reviewer = intelligence index / max). Retired in v0.50.0; Rows and Models
-// replace it.
-type CandidateModel struct {
-	// Slug is the model slug, or a Claude Code model ID (claude-opus-5-5, ...)
-	// when the trigger's LLMEndpoint.Type is "claude_code".
-	Slug                  string  `json:"slug"`
-	PromptPricePerTok     float64 `json:"prompt_price_per_tok"`
-	CompletionPricePerTok float64 `json:"completion_price_per_tok"`
-	ContextWindow         int     `json:"context_window"`
-	CoderPrior            float64 `json:"coder_prior"`
-	ReviewerPrior         float64 `json:"reviewer_prior"`
-	// Creator is the model creator's vendor namespace prefix (openai,
-	// anthropic, z-ai, qwen, ...). Empty when unknown (operator prior
-	// override, pre-v0.15 CM). CM sends it empty for Claude Code candidates.
-	// An empty Creator exempts the model from vendor-diversity treatment in
-	// the agent's selector.
-	Creator string `json:"creator,omitempty"`
-}
-
-// FavoriteRule is an operator-configured preference: for the given complexity
-// Tier (and optionally a specific Role), prefer these models in order over
-// cost-optimal auto-selection. An empty Role applies the rule to all roles.
-// Tier is one of: simple, moderate, complex, critical. Retired in v0.50.0;
-// Rows and Models replace it.
-type FavoriteRule struct {
-	Tier string `json:"tier"`
-	Role string `json:"role,omitempty"`
-	// Models are model slugs, or Claude Code model IDs when the trigger's
-	// LLMEndpoint.Type is "claude_code".
-	Models []string `json:"models"`
 }

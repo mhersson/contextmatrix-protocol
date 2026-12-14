@@ -23,11 +23,6 @@ type TriggerPayload struct {
 	// agent-side. When LLMEndpoint.Type is "claude_code" it is a Claude Code
 	// alias (opus, sonnet, haiku, fable) or model ID (claude-opus-5-5, ...).
 	Model string `json:"model,omitempty"`
-	// MaxCapability asks the agent backend to ignore cost when auto-selecting
-	// models: the most capable candidate in the card's tier wins, and operator
-	// favorites are bypassed. Per-card, human-set. False/absent = the normal
-	// best-value selection. Retired in v0.50.0.
-	MaxCapability bool `json:"max_capability,omitempty"`
 	// Mob configures mob session discussions for this run. Nil = solo run.
 	Mob *MobSpec `json:"mob,omitempty"`
 	// TaskSkills is the explicit task-skill filter, resolved by CM as card
