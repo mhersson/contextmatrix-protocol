@@ -22,12 +22,10 @@ index; read it before editing a specific DTO.
   function (today only `ValidArchitectMode`). Membership only: no
   normalisation, defaults or policy.
 - **The two package exceptions are `selection/` and `changelog/`.** `selection/`
-  is the reference interpretation of the selector inputs retired in v0.50.0:
-  pure functions from candidates plus a per-role ladder to picks, so CM's
-  preview and the agent's real selection are the same code. It also holds the
-  Claude Code model check and alias list that CM's validation, the agent and
-  the architect apply and CM's picker mirrors, so the server rejects what the
-  picker rejects.
+  holds the role and tier vocabulary, and the Claude Code model check and
+  alias list (`ClaudeCodeModelID`, `ClaudeCodeAliases`) that CM's validation,
+  the agent and the architect apply and CM's picker mirrors, so the server
+  rejects what the picker rejects.
   `changelog/`
   is the reference reading of a build's merge history: the `git log`
   arguments every component's build runs and a pure parse of their output
@@ -78,7 +76,9 @@ index; read it before editing a specific DTO.
   `DefaultMaxFutureSkew` (30 s) in the future.
 - **Replay defense** is a caller-supplied `ReplayCache` hook; `Verify` rejects a
   duplicate `(timestamp, signature)` pair when a cache is passed.
-- **`Selection` is an agent-backend input.**
+- **`Selection` is an agent-backend input** carrying the run channel's
+  per-role model rows, the model list and the blacklist; the agent walks the
+  rows itself.
 - **`omitempty` is the back-compat proof:** an absent field marshals to nothing,
   so a pre-multi-user consumer sees byte-identical JSON. The pin tests assert this.
 
@@ -105,9 +105,9 @@ make fmt && make test && make test-race && make lint && make build
 ```
 
 CI enforces these on every pull request. The wire-pin tests are the safety
-net, the selection package tests cover its determinism, and the changelog
-tests pin every parse rule, with real `git log` runs proving `GitLogArgs` and
-`Parse` agree.
+net, the selection package tests cover the Claude Code check and the tier set,
+and the changelog tests pin every parse rule, with real `git log` runs proving
+`GitLogArgs` and `Parse` agree.
 
 The pin tests (`dto_test.go`, `architect_test.go`, `blueprint_test.go`,
 `taskskills_test.go`, `selection_test.go`, `hmac_test.go`) marshal each DTO and

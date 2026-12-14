@@ -6,15 +6,12 @@ contextmatrix-chat, contextmatrix-architect, contextmatrix-backendkit and
 contextmatrix-vendorkit.
 
 - **Stdlib only.** No dependencies, ever.
-- **Two packages with logic.** `selection/` is the deterministic reading of
-  the selector inputs: given candidates, favorites, blacklist and a per-role
-  tier ladder, which model a role and tier resolve to. All but the blacklist
-  are retired in v0.50.0. Both CM and the agent import it so a preview and a
-  real pick cannot disagree. It also holds the Claude Code model check (an
-  alias, or a normalised `claude-*` ID) and the alias list, which CM's
-  validation, the agent and the architect apply and CM's picker mirrors, so
-  the server rejects what the picker rejects. It checks form only; a caller
-  that needs membership checks its own list.
+- **Two packages with logic.** `selection/` holds the role and tier
+  vocabulary, and the Claude Code model check (an alias, or a normalised
+  `claude-*` ID) and the alias list, which CM's validation, the agent and the
+  architect apply and CM's picker mirrors, so the server rejects what the
+  picker rejects. It checks form only; a caller that needs membership checks
+  its own list.
   `changelog/` is the reading
   of a build's merge history: the `git log` arguments every component's
   build runs, and the parser that turns their output into the change list
@@ -42,8 +39,8 @@ index points at the file that owns each part:
 | `runkind.go`    | Run kinds: sandboxed agent runs CM dispatches over `POST /run-kind`: check, investigate and analyse for one card, and guidance_pr, which writes a project's standing guidance PR on the `GuidanceBranchPrefix` branch and carries no card ID. Their payload holds one input per kind; their results and usage rows return on the status callback. |
 | `callback.go`   | Backend→CM callback body: status, the run's id, on a terminal status why the run stopped, and for a run kind its kind, its result (completed and done only) and its per-model usage; no card ID on a guidance_pr status. |
 | `stopcause.go`  | Stop causes on a terminal status: the values a worker reports for its own run, and the values only the backend host sets (killed, shutdown, timeout, infrastructure). No membership check: consumers read an unknown value as unknown. |
-| `selection.go`  | Model-selection inputs shipped to the agent backend: per-role model rows for the run's channel (ordered models, Claude Code effort), the model list (context window and prices), the blacklist, and the selector inputs retired in v0.50.0 (candidates, favorites, tier bars, price headroom). |
-| `selection/`    | The selector, whose inputs other than the blacklist are retired in v0.50.0: tier ladders per role, descent, price band, best value, favorites, panel seats, reachability. The Claude Code model check (an alias, or a normalised `claude-*` ID) and alias list that CM's validation, the agent and the architect share and CM's picker mirrors. Pure functions over the types in `selection.go` and model slugs. |
+| `selection.go`  | Model-selection inputs shipped to the agent backend: per-role model rows for the run's channel (ordered models, Claude Code effort), the model list (context window and prices) and the blacklist. |
+| `selection/`    | The role and tier vocabulary: the coder and reviewer roles, and the closed tier set (simple, moderate, complex, critical). The Claude Code model check (an alias, or a normalised `claude-*` ID) and alias list that CM's validation, the agent and the architect share and CM's picker mirrors. Pure functions over model slugs. |
 | `logentry.go`   | One `data:` frame on a backend's `/logs` SSE stream, plus per-call token usage and gateway cost (or, on a subscription, its cost basis and the last-seen limit windows, with the vendor's API-equivalent cost on at most one closing frame per model at each process or turn end), the usage-limit payload a system frame may carry, the reply-button prompt a text frame may carry (display text and its technical detail on a plain-language blueprint, kind hint, recommended action, the label of the text box a feedback action opens, and the tabbed question round a prompt may carry: questions with options, pros, cons and sources, an assumptions tab whose entries may carry their technical detail, and the stored answers, decisions and chat), and the blueprint transcript marker (stage divider, sheet reference or review); a round and a marker name the slice of a per-slice stage. |
 | `subscription.go` | Subscription accounting shared by usage and usage-limit frames: the subscription cost basis, one limit window's utilization, status and reset time, and the usage-limit payload (window and reset time). |
 | `chat.go`       | Chat-mode container payloads: start, resume, end, and the start response.             |
